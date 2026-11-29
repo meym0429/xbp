@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>API keyを使ったプログラミング</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #18243d;
+      --muted: #71809b;
+      --blue: #5bbde7;
+      --violet: #8b83e8;
+      --line: #e6edf7;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      font-family: "DM Sans", "Noto Sans JP", sans-serif;
+      background:
+        radial-gradient(ellipse at 88% 8%, #e7e5ff 0, transparent 27%),
+        radial-gradient(ellipse at 7% 42%, #dcf5ff 0, transparent 27%),
+        #f8fbff;
+    }
+
+    .topbar {
+      height: 74px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 clamp(22px, 7vw, 110px);
+      border-bottom: 1px solid #e5edf5;
+      background: #ffffffb8;
+      backdrop-filter: blur(12px);
+    }
+
+    .brand {
+      font-weight: 700;
+      letter-spacing: .12em;
+      font-size: 13px;
+    }
+
+    .brand span {
+      color: #8585df;
+    }
+
+    .nav {
+      font-size: 12px;
+      letter-spacing: .16em;
+      color: var(--muted);
+    }
+
+    main {
+      width: min(940px, calc(100% - 40px));
+      margin: 0 auto;
+    }
+
+    .hero {
+      padding: 84px 0 52px;
+      text-align: center;
+    }
+
+    .eyebrow {
+      font-size: 11px;
+      letter-spacing: .28em;
+      text-transform: uppercase;
+      color: #7887aa;
+    }
+
+    .hero h1 {
+      font-size: clamp(32px, 6vw, 58px);
+      line-height: 1.2;
+      letter-spacing: -.045em;
+      margin: 18px 0 16px;
+      font-weight: 600;
+    }
+
+    .hero h1 span {
+      background: linear-gradient(100deg, #49b8df, #8c82e8);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero p {
+      max-width: 590px;
+      margin: auto;
+      color: var(--muted);
+      line-height: 2;
+      font-size: 14px;
+    }
+
+    .hero-rule {
+      width: 54px;
+      height: 3px;
+      border-radius: 3px;
+      background: linear-gradient(90deg, var(--blue), var(--violet));
+      margin: 30px auto 0;
+    }
+
+    .card {
+      background: #ffffffd9;
+      border: 1px solid #e6edf7;
+      border-radius: 18px;
+      box-shadow: 0 20px 55px #738bb21a;
+      padding: clamp(24px, 5vw, 48px);
+      margin-bottom: 24px;
+    }
+
+    .section-tag {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .24em;
+      color: #8189c6;
+      text-transform: uppercase;
+    }
+
+    .card h2 {
+      font-size: 23px;
+      margin: 10px 0 12px;
+      letter-spacing: -.03em;
+    }
+
+    .card p {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.9;
+      margin: 0;
+    }
+
+    .site-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-decoration: none;
+      color: #253c62;
+      padding: 18px 20px;
+      margin-top: 24px;
+      border: 1px solid #dce9f7;
+      border-radius: 12px;
+      background: linear-gradient(110deg, #f2fbff, #f7f5ff);
+      transition: .2s;
+    }
+
+    .site-link:hover {
+      transform: translateY(-2px);
+      border-color: #a9caed;
+      box-shadow: 0 10px 24px #7197c21c;
+    }
+
+    .site-link small {
+      display: block;
+      color: #8996ad;
+      font-size: 11px;
+      margin-top: 4px;
+    }
+
+    .arrow {
+      font-size: 20px;
+      color: #7188d8;
+    }
+
+    .idea {
+      display: grid;
+      grid-template-columns: 42px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .spark {
+      width: 40px;
+      height: 40px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #d8f6ff, #e9e3ff);
+      display: grid;
+      place-items: center;
+      color: #6c85d6;
+      font-size: 19px;
+    }
+
+    .idea h2 {
+      margin-top: 2px;
+    }
+
+    .code-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .code-head h2 {
+      margin: 8px 0 0;
+    }
+
+    .dots {
+      display: flex;
+      gap: 6px;
+    }
+
+    .dots i {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #d7e4f3;
+    }
+
+    .dots i:first-child {
+      background: #8bcde6;
+    }
+
+    .dots i:nth-child(2) {
+      background: #b3a8ef;
+    }
+
+    .code-frame {
+      border: 1px solid #e4ebf5;
+      border-radius: 13px;
+      overflow: hidden;
+      background: #fbfcff;
+    }
+
+    .code-frame pre {
+      margin: 0;
+      border-radius: 0;
+      background: #fbfcff;
+      padding: 22px;
+      overflow: auto;
+      max-height: 540px;
+      font-size: 12px;
+      line-height: 1.8;
+    }
+
+    .code-frame code {
+      font-family: "SFMono-Regular", Consolas, monospace;
+    }
+
+    .code-note {
+      font-size: 11px;
+      color: #8a96aa;
+      margin: 12px 2px 0;
+    }
+
+    .footer {
+      text-align: center;
+      color: #99a5b8;
+      font-size: 10px;
+      letter-spacing: .16em;
+      padding: 34px 0 48px;
+    }
+
+    @media (max-width: 600px) {
+      .topbar {
+        height: 62px;
+      }
+
+      .hero {
+        padding: 62px 0 38px;
+      }
+
+      .card {
+        border-radius: 15px;
+      }
+
+      .nav {
+        letter-spacing: .08em;
+      }
+
+      .code-frame pre {
+        padding: 16px;
+        font-size: 11px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">KOUTO <span>/</span> WEB NOTES</div>
+    <div class="nav">STUDY NOTE　 API &amp; AI</div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="eyebrow">A small experiment with data</div>
+      <h1><span>API key</span>を使った<br>プログラミング</h1>
+      <p>
+        株価データを取得し、AIにその内容をわかりやすく説明してもらう。<br>
+      </p>
+      <div class="hero-rule"></div>
+    </section>
+
+    <section class="card">
+      <div class="section-tag">01 — Concept</div>
+      <h2>株価データをAIと読み解く</h2>
+      <p>
+        気になる企業の銘柄コードを入力すると、株価情報を取得して
+        AIが日本語で説明します。気になる企業に投資していいかどうかの判断をAIとともに行います。
+      </p>
+    </section>
+
+    <section class="card">
+      <div class="section-tag">02 — Reference</div>
+      <h2>参考にしたサイト</h2>
+      <p>株価情報の取得に使用したAPIサービス</p>
+      <a
+        class="site-link"
+        href="https://api-ninjas.com/"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <span>
+          <strong>API Ninjas</strong>
+          <small>Stock Price API — 公式サイト</small>
+        </span>
+        <span class="arrow">↗</span>
+      </a>
+    </section>
+
+    <section class="card">
+      <div class="idea">
+        <div class="spark">✦</div>
+        <div>
+          <div class="section-tag">03 — Next idea</div>
+          <h2>これから試してみたいこと</h2>
+          <p>
+            株価に関する別のAPIも組み合わせれば、より多くの情報を扱えると思う。
+            APIの利用条件や費用を確認しながら、実際に使える形へ発展させていけると思う。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="code-head">
+        <div>
+          <div class="section-tag">04 — Source code</div>
+          <h2>HTMLコード</h2>
+        </div>
+        <div class="dots"><i></i><i></i><i></i></div>
+      </div>
+
+      <div class="code-frame">
+        <pre><code>import requests
+from openai import OpenAI
+
+# ここに各サービスのAPIキーを貼る（このファイルは公開しない）
+NINJAS_API_KEY = "ここにAPIkeyを貼る"
+OPENAI_API_KEY = "ここにAPIkeyを貼る"
+
+client = OpenAI(api_key=OPENAI_API_KEY)
+
+ticker = input("銘柄コードを入力してください（例: 7203.T / AAPL）：").strip()
+
+# 株価を取得
+stock_response = requests.get(
+    "https://api.api-ninjas.com/v1/stockprice",
+    headers={"X-Api-Key": NINJAS_API_KEY},
+    params={"ticker": ticker},
+    timeout=15,
+)
+
+if not stock_response.ok:
+    print("株価を取得できませんでした。")
+    print("HTTPステータス:", stock_response.status_code)
+    print("詳細:", stock_response.text)
+    raise SystemExit
+
+stock = stock_response.json()
+
+# 取得した株価データをAIに説明させる
+prompt = f"""
+次の株価データを日本語で分かりやすく説明してください。
+購入を勧めたり、買うべきかを断定したりせず、
+このデータだけでは投資判断できないことと、注意点も説明してください。
+
+銘柄: {stock.get("name")}
+コード: {stock.get("ticker")}
+株価: {stock.get("price")} {stock.get("currency")}
+前日終値: {stock.get("previous_close")}
+変動: {stock.get("change")} {stock.get("currency")}
+取引所: {stock.get("exchange")}
+"""
+
+ai_response = client.responses.create(
+    model="gpt-6.2-astra",
+    input=prompt,
+)
+
+print("\n会社名:", stock.get("name", "不明"))
+print("株価:", stock.get("price", "不明"), stock.get("currency", ""))
+print("\nAIによるデータ説明:")
+print(ai_response.output_text)</code></pre>
+      </div>
+      <div class="code-note">
+        ※ APIキーは公開ページに書かず自分自身で保管する
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    MADE WITH CURIOSITY · LEARN / BUILD / REPEAT
+  </footer>
+</body>
+</html>
