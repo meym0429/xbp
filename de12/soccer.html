@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101812">
+  <title>TOUCHLINE — サッカー分析</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101812;
+      --panel: #17221b;
+      --panel-soft: #1d2a21;
+      --line: #2b3a30;
+      --muted: #9aa79d;
+      --text: #f2f5ef;
+      --lime: #c8f169;
+      --lime-dark: #9fca48;
+      --red: #f17e78;
+      --gold: #f3c76a;
+      --radius: 16px;
+      font-family: Inter, "Segoe UI", "Noto Sans JP", Meiryo, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; background: var(--bg); color: var(--text); }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .app { display: grid; grid-template-columns: 238px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar { display: flex; flex-direction: column; padding: 27px 17px 20px; border-right: 1px solid var(--line); background: #131d16; }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 0 11px; margin-bottom: 42px; }
+    .brand-mark { width: 34px; height: 34px; display: grid; place-items: center; color: #172016; background: var(--lime); border-radius: 10px; font-size: 19px; font-weight: 900; }
+    .brand-name { font-size: 15px; font-weight: 850; letter-spacing: .12em; }
+    .brand-sub { margin-top: 3px; color: var(--muted); font-size: 9px; letter-spacing: .16em; }
+    .nav-label { padding: 0 11px; margin: 0 0 10px; color: #758279; font-size: 10px; font-weight: 700; letter-spacing: .13em; }
+    .nav { display: grid; gap: 6px; }
+    .nav-button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 11px; border: 0; border-radius: 10px; color: #aab5ac; background: transparent; text-align: left; font-size: 13px; transition: .18s ease; }
+    .nav-button:hover { color: var(--text); background: #1a271e; }
+    .nav-button.active { color: var(--lime); background: #243323; font-weight: 700; }
+    .nav-icon { width: 18px; text-align: center; font-size: 16px; }
+    .sidebar-foot { margin-top: auto; padding: 15px 11px 0; border-top: 1px solid var(--line); color: #7f8c82; font-size: 11px; line-height: 1.7; }
+    .sidebar-foot strong { display: block; margin-bottom: 4px; color: #c1ccc2; font-size: 12px; }
+    main { width: min(1440px, 100%); margin: 0 auto; padding: 30px clamp(20px, 4vw, 56px) 48px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 30px; }
+    .eyebrow { color: var(--lime); font-size: 10px; font-weight: 800; letter-spacing: .17em; }
+    h1 { margin: 6px 0 0; font-size: clamp(24px, 3vw, 32px); letter-spacing: -.04em; }
+    .top-actions { display: flex; align-items: center; gap: 12px; }
+    .season-tag, .live-tag { display: inline-flex; align-items: center; gap: 7px; padding: 8px 11px; border: 1px solid var(--line); border-radius: 99px; color: #c1ccc2; font-size: 11px; white-space: nowrap; }
+    .ai-button { padding: 8px 11px; border: 1px solid #53633f; border-radius: 99px; color: var(--lime); background: #202c20; font-size: 11px; }
+    .live-tag::before { width: 7px; height: 7px; content: ""; border-radius: 50%; background: var(--lime); box-shadow: 0 0 10px #c8f16966; }
+    .view { display: none; }
+    .view.active { display: block; }
+    .team-hero { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 22px; min-height: 172px; overflow: hidden; padding: 27px 30px; border: 1px solid #354636; border-radius: var(--radius); background: radial-gradient(ellipse at 82% 15%, #45562c66 0, transparent 37%), linear-gradient(115deg, #263728, #1a271e 62%, #1b291c); }
+    .team-hero::after { position: absolute; right: 7%; bottom: -96px; width: 260px; height: 260px; content: ""; border: 1px solid #d5ef8317; border-radius: 50%; box-shadow: 0 0 0 28px #d5ef8308, 0 0 0 60px #d5ef8306; pointer-events: none; }
+    .team-info, .team-search { position: relative; z-index: 1; }
+    .team-kicker { color: #b7c7ae; font-size: 11px; letter-spacing: .1em; }
+    .team-title { display: flex; align-items: center; gap: 13px; margin-top: 10px; }
+    .crest { display: grid; width: 48px; height: 48px; place-items: center; border: 1px solid #d8ebad52; border-radius: 14px; color: var(--lime); background: #d2f08312; font-size: 23px; }
+    .team-title h2 { margin: 0; font-size: clamp(22px, 3vw, 29px); letter-spacing: -.04em; }
+    .team-meta { margin: 8px 0 0 61px; color: #b3beb3; font-size: 12px; }
+    .team-search { width: min(370px, 45%); }
+    .field-label { display: block; margin: 0 0 8px; color: #bfcbc0; font-size: 11px; font-weight: 650; }
+    .search-row { display: flex; gap: 8px; }
+    input, select { min-width: 0; width: 100%; padding: 12px 13px; border: 1px solid #3a4b3d; border-radius: 9px; outline: none; color: var(--text); background: #111a14; }
+    input::placeholder { color: #77847a; }
+    input:focus, select:focus { border-color: var(--lime-dark); box-shadow: 0 0 0 3px #c8f1691c; }
+    .primary-button { padding: 0 16px; border: 0; border-radius: 9px; color: #1a2415; background: var(--lime); font-size: 12px; font-weight: 800; white-space: nowrap; transition: .15s ease; }
+    .primary-button:hover { background: #dbff8c; transform: translateY(-1px); }
+    .primary-button:disabled { cursor: wait; opacity: .65; transform: none; }
+    .status-line { min-height: 18px; margin-top: 7px; color: #b2c19f; font-size: 10px; }
+    .status-line.error { color: var(--red); }
+    .notice { display: flex; align-items: flex-start; gap: 9px; padding: 11px 14px; margin: 15px 0 17px; border: 1px solid #63512c; border-radius: 10px; color: #dcc98d; background: #302918; font-size: 11px; line-height: 1.6; }
+    .notice-icon { flex: 0 0 auto; }
+    .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin: 24px 0 12px; }
+    .section-heading h3 { margin: 0; font-size: 15px; letter-spacing: -.015em; }
+    .section-heading p { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
+    .section-note { color: #89978c; font-size: 10px; text-align: right; }
+    .metrics { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+    .metric { padding: 16px 17px; border: 1px solid var(--line); border-radius: 13px; background: var(--panel); }
+    .metric-label { color: #9ca99e; font-size: 11px; }
+    .metric-value { display: flex; align-items: baseline; gap: 6px; margin: 12px 0 7px; font-size: 27px; font-weight: 780; letter-spacing: -.045em; }
+    .metric-value small { color: #a9b5aa; font-size: 11px; font-weight: 500; letter-spacing: 0; }
+    .metric-foot { color: #87958a; font-size: 10px; }
+    .metric-foot.positive { color: var(--lime); }
+    .dashboard-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(270px, .85fr); gap: 13px; margin-top: 14px; }
+    .card { min-width: 0; padding: 18px; border: 1px solid var(--line); border-radius: 13px; background: var(--panel); }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 19px; }
+    .card-title { font-size: 13px; font-weight: 750; }
+    .card-caption { color: var(--muted); font-size: 10px; }
+    .form-strip { display: grid; grid-template-columns: repeat(10, minmax(28px, 1fr)); gap: 7px; }
+    .form-item { display: grid; place-items: center; aspect-ratio: 1; border-radius: 8px; font-size: 12px; font-weight: 850; }
+    .form-item.win { color: #d6f59c; background: #33502c; }
+    .form-item.draw { color: #cbd4cb; background: #354139; }
+    .form-item.loss { color: #ffaaa3; background: #573633; }
+    .form-dates { display: grid; grid-template-columns: repeat(10, minmax(28px, 1fr)); gap: 7px; margin-top: 7px; color: #7f8b81; font-size: 9px; text-align: center; }
+    .chart-wrap { height: 150px; margin-top: 14px; }
+    .chart-wrap svg { width: 100%; height: 100%; overflow: visible; }
+    .chart-label { fill: #819087; font-size: 9px; }
+    .chart-grid { stroke: #304036; stroke-width: 1; stroke-dasharray: 3 5; }
+    .chart-line { fill: none; stroke: var(--lime); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .chart-area { fill: url(#chartFill); }
+    .chart-dot { fill: var(--lime); stroke: #1b281d; stroke-width: 2; }
+    .bars { display: grid; gap: 15px; }
+    .bar-line { display: grid; grid-template-columns: 82px 1fr 38px; align-items: center; gap: 10px; color: #b1bdb2; font-size: 10px; }
+    .bar-track { height: 7px; overflow: hidden; border-radius: 99px; background: #2c382f; }
+    .bar-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg, #91b849, var(--lime)); }
+    .bar-value { color: #edf2eb; font-size: 11px; font-weight: 700; text-align: right; }
+    .table-card { padding: 0; overflow: hidden; }
+    .table-card .card-head { padding: 17px 18px 0; }
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; white-space: nowrap; }
+    th { padding: 10px 15px; color: #839087; background: #19251d; font-size: 9px; font-weight: 700; letter-spacing: .06em; }
+    td { padding: 12px 15px; border-top: 1px solid #28352c; color: #cbd3cc; font-size: 11px; }
+    td:first-child { color: var(--text); font-weight: 650; }
+    .rating { color: var(--lime); font-weight: 800; }
+    .match-list { display: grid; }
+    .match-row { display: grid; grid-template-columns: 78px minmax(0, 1fr) 64px; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid #28352c; }
+    .match-row:first-child { border-top: 0; }
+    .match-date { color: #91a095; font-size: 10px; }
+    .match-opponent { overflow: hidden; color: #e6ece5; font-size: 11px; text-overflow: ellipsis; }
+    .match-competition { margin-top: 4px; color: #829087; font-size: 9px; }
+    .score { font-size: 13px; font-weight: 800; text-align: right; }
+    .score.win { color: var(--lime); }
+    .score.draw { color: #d7dfd7; }
+    .score.loss { color: var(--red); }
+    .empty-state { padding: 25px 16px; border: 1px dashed #3b4a3e; border-radius: 12px; color: #aeb9af; font-size: 12px; line-height: 1.8; text-align: center; }
+    .match-form { display: grid; grid-template-columns: 1fr 1fr auto; align-items: end; gap: 12px; padding: 18px; border: 1px solid var(--line); border-radius: 13px; background: var(--panel); }
+    .match-form .primary-button { min-height: 42px; }
+    .match-result { margin-top: 15px; }
+    .comparison { display: grid; grid-template-columns: 1fr minmax(120px, .65fr) 1fr; gap: 16px; align-items: center; }
+    .compare-team { text-align: center; }
+    .compare-team .crest { margin: 0 auto 9px; }
+    .compare-team strong { display: block; font-size: 13px; }
+    .compare-team span { display: block; margin-top: 5px; color: #94a196; font-size: 10px; }
+    .versus { color: var(--lime); font-size: 18px; font-weight: 900; text-align: center; }
+    .compare-stats { display: grid; gap: 12px; margin-top: 20px; }
+    .compare-stat { display: grid; grid-template-columns: 50px 1fr 105px 1fr 50px; align-items: center; gap: 9px; font-size: 10px; }
+    .compare-number { font-weight: 750; text-align: center; }
+    .compare-number.better { color: var(--lime); }
+    .compare-label { color: #a7b3a8; text-align: center; }
+    .compare-meter { height: 6px; border-radius: 99px; background: #303d33; }
+    .compare-meter.left { display: flex; justify-content: end; }
+    .compare-meter.right { display: flex; }
+    .compare-meter span { height: 100%; border-radius: inherit; background: #718067; }
+    .compare-meter .better-fill { background: var(--lime); }
+    .insight { padding: 13px 15px; margin-top: 18px; border-left: 3px solid var(--lime); border-radius: 0 8px 8px 0; color: #d0dbd0; background: #202c22; font-size: 11px; line-height: 1.75; }
+    .footnote { margin: 18px 0 0; color: #78867c; font-size: 10px; line-height: 1.7; }
+    .ai-card { margin-top: 14px; border-color: #465936; background: linear-gradient(135deg, #1b281d, #202b20); }
+    .ai-output { min-height: 58px; color: #d7e0d4; font-size: 12px; line-height: 1.85; white-space: pre-wrap; }
+    .ai-output.loading { color: #abb99e; }
+    .ai-actions { display: flex; gap: 8px; }
+    .secondary-button { padding: 9px 12px; border: 1px solid #465746; border-radius: 9px; color: #d1dccf; background: #1a251c; font-size: 11px; }
+    .modal-backdrop { position: fixed; z-index: 20; inset: 0; display: none; place-items: center; padding: 18px; background: #080c09b8; backdrop-filter: blur(8px); }
+    .modal-backdrop.open { display: grid; }
+    .modal { width: min(520px, 100%); padding: 20px; border: 1px solid #40503f; border-radius: 15px; background: #171f19; box-shadow: 0 24px 80px #0009; }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .modal-head h3 { margin: 0; font-size: 15px; }
+    .modal-grid { display: grid; gap: 12px; }
+    .player-profile { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 22px; }
+    .player-photo { min-height: 210px; display: grid; place-items: center; overflow: hidden; border: 1px solid #354636; border-radius: 13px; background: radial-gradient(circle at 50% 25%, #3c4d38, #1b251e 68%); }
+    .player-photo img { width: 100%; height: 210px; object-fit: cover; }
+    .player-monogram { width: 82px; height: 82px; display: grid; place-items: center; border: 1px solid #bfe96a55; border-radius: 50%; color: var(--lime); background: #c8f16912; font-size: 28px; font-weight: 850; }
+    .player-name { margin: 4px 0 5px; font-size: 24px; }
+    .player-team { color: var(--lime); font-size: 12px; }
+    .profile-meta { display:grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap:8px; margin-top:18px; }
+    .profile-meta div { padding:11px; border:1px solid var(--line); border-radius:9px; background:#111914; }
+    .profile-meta span { display:block; margin-bottom:6px; color:#87958a; font-size:9px; }
+    .profile-meta strong { font-size:12px; }
+    .stats-grid { display:grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap:8px; margin-top:14px; }
+    .stat-box { padding:12px; border:1px solid var(--line); border-radius:9px; background:#1a251d; }
+    .stat-box span { display:block; color:#96a49a; font-size:9px; }
+    .stat-box strong { display:block; margin-top:7px; color:var(--lime); font-size:19px; }
+    .rankings-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+    .ranking-card { padding:13px; border:1px solid var(--line); border-radius:10px; background:#111914; }
+    .ranking-card h4 { margin:0 0 10px; color:#bac6bc; font-size:11px; }
+    .rank-row { display:grid; grid-template-columns:24px minmax(0,1fr) auto; align-items:center; gap:7px; padding:7px 0; border-top:1px solid #28352c; font-size:10px; }
+    .rank-row:first-of-type { border-top:0; }
+    .rank-number { color:#7f8d82; font-weight:850; }
+    .rank-row.rank-1 .rank-number { color:var(--lime); }
+    .rank-team { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .rank-value { font-weight:800; }
+    .ranking-empty { color:#91a096; font-size:10px; line-height:1.7; }
+
+    @media (max-width: 930px) {
+      .app { grid-template-columns: 70px minmax(0, 1fr); }
+      .sidebar { align-items: center; padding: 20px 9px; }
+      .brand { margin: 0 0 36px; padding: 0; }
+      .brand-name, .brand-sub, .nav-label, .nav-text, .sidebar-foot { display: none; }
+      .nav-button { justify-content: center; width: 48px; height: 48px; padding: 0; }
+      .nav-icon { font-size: 19px; }
+      .team-hero { align-items: flex-start; flex-direction: column; }
+      .team-search { width: min(100%, 480px); }
+    }
+    @media (max-width: 680px) {
+      .app { display: block; padding-bottom: 65px; }
+      .sidebar { position: fixed; z-index: 5; right: 0; bottom: 0; left: 0; flex-direction: row; justify-content: center; padding: 7px 10px max(7px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); border-right: 0; background: #131d16f5; backdrop-filter: blur(12px); }
+      .brand, .sidebar-foot, .nav-label { display: none; }
+      .nav { display: flex; width: min(100%, 430px); justify-content: space-around; }
+      .nav-button { width: auto; height: 48px; padding: 0 18px; }
+      .nav-text { display: block; font-size: 10px; }
+      main { padding: 22px 15px 30px; }
+      .topbar { align-items: flex-start; margin-bottom: 20px; }
+      .season-tag { display: none; }
+      .team-hero { min-height: 0; padding: 20px; }
+      .team-meta { margin-left: 0; }
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+      .metric { padding: 13px; }
+      .metric-value { margin: 9px 0 6px; font-size: 24px; }
+      .dashboard-grid { grid-template-columns: 1fr; }
+      .form-strip, .form-dates { gap: 4px; }
+      .form-item { border-radius: 6px; font-size: 10px; }
+      .form-dates { font-size: 8px; }
+      .match-form { grid-template-columns: 1fr; }
+      .match-form .primary-button { min-height: 42px; }
+      .compare-stat { grid-template-columns: 38px 1fr 76px 1fr 38px; gap: 5px; }
+      .compare-team strong { font-size: 11px; }
+      .compare-team .crest { width: 40px; height: 40px; }
+      .player-profile { grid-template-columns: 1fr; }
+      .profile-meta, .stats-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .rankings-grid { grid-template-columns:1fr; }
+      .section-heading { align-items: flex-start; }
+      .section-note { max-width: 130px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">T</div>
+        <div><div class="brand-name">TOUCHLINE</div><div class="brand-sub">FOOTBALL INSIGHTS</div></div>
+      </div>
+      <div class="nav-label">ANALYSIS</div>
+      <nav class="nav" aria-label="分析メニュー">
+        <button class="nav-button active" data-view="team" aria-current="page"><span class="nav-icon">◫</span><span class="nav-text">チーム分析</span></button>
+        <button class="nav-button" data-view="match"><span class="nav-icon">⇄</span><span class="nav-text">試合分析</span></button>
+        <button class="nav-button" data-view="player"><span class="nav-icon">♟</span><span class="nav-text">選手分析</span></button>
+      </nav>
+      <div class="sidebar-foot"><strong>データについて</strong>試合・順位・選手情報は ESPN公開APIから取得します。項目はリーグや選手によって異なります。</div>
+    </aside>
+
+    <main>
+      <header class="topbar">
+        <div><div class="eyebrow">MATCH &amp; TEAM INTELLIGENCE</div><h1 id="page-title">チーム分析</h1></div>
+        <div class="top-actions"><button class="ai-button" id="ai-settings-button" type="button">AI設定</button><span class="season-tag">⚽　FOOTBALL</span><span class="live-tag">分析ツール</span></div>
+      </header>
+
+      <section id="team-view" class="view active" aria-label="チーム分析">
+        <div class="team-hero">
+          <div class="team-info">
+            <div class="team-kicker">直近10試合のフォームとスタッツ</div>
+            <div class="team-title"><div class="crest" id="team-crest">⚽</div><h2 id="team-name">チームを検索</h2></div>
+            <div class="team-meta" id="team-meta">チーム名を入力して、最新の試合データを取得しましょう。</div>
+          </div>
+          <form class="team-search" id="team-search-form">
+            <label class="field-label" for="team-query">分析するチーム</label>
+            <div class="search-row"><input id="team-query" type="search" placeholder="例：アーセナル / Arsenal" autocomplete="off" required><button class="primary-button" id="team-search-button" type="submit">チームを検索</button></div>
+            <div class="status-line" id="team-status" role="status" aria-live="polite">英語のチーム名で検索すると見つかりやすい場合があります。</div>
+          </form>
+        </div>
+
+        <div class="notice"><span class="notice-icon">ⓘ</span><span>分析対象は取得できた最新の試合データです。選手別の出場・得点情報は試合データに記録されている場合のみ表示します。統計がない項目は推測で補完しません。</span></div>
+
+        <div class="section-heading">
+          <div><h3>パフォーマンス概要</h3><p id="team-summary-label">チームを検索すると、直近の試合結果から算出します。</p></div>
+          <span class="section-note" id="match-count-note">試合データ未取得</span>
+        </div>
+        <div class="metrics" id="team-metrics">
+          <article class="metric"><div class="metric-label">勝 / 分 / 敗</div><div class="metric-value">—</div><div class="metric-foot">直近10試合</div></article>
+          <article class="metric"><div class="metric-label">平均得点</div><div class="metric-value">—</div><div class="metric-foot">1試合あたり</div></article>
+          <article class="metric"><div class="metric-label">平均失点</div><div class="metric-value">—</div><div class="metric-foot">1試合あたり</div></article>
+          <article class="metric"><div class="metric-label">無失点試合</div><div class="metric-value">—</div><div class="metric-foot">クリーンシート</div></article>
+          <article class="metric"><div class="metric-label">リーグ順位</div><div class="metric-value">—</div><div class="metric-foot">順位表を取得</div></article>
+        </div>
+
+        <div class="dashboard-grid">
+          <section class="card">
+            <div class="card-head"><div class="card-title">直近のフォーム</div><div class="card-caption" id="form-caption">最新の試合が右側</div></div>
+            <div id="form-container" class="empty-state">チームを検索すると、直近の試合結果と得点推移を表示します。</div>
+          </section>
+          <section class="card">
+            <div class="card-head"><div class="card-title">チームスタッツ</div><div class="card-caption">取得可能な試合データから算出</div></div>
+            <div id="team-bars" class="empty-state">試合データがまだありません。</div>
+          </section>
+        </div>
+
+        <div class="section-heading"><div><h3>選手データ</h3><p>取得した試合情報に記録がある選手のみ</p></div></div>
+        <section class="card table-card">
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>選手</th><th>得点</th><th>出場記録</th><th>データ</th></tr></thead>
+              <tbody id="players-body"><tr><td colspan="4" class="empty-state">チーム検索後、選手データが取得できた場合に表示します。</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+
+        <div class="section-heading"><div><h3>直近の試合</h3><p>取得できた最新試合の一覧</p></div><span class="section-note">最大10試合</span></div>
+        <section class="card"><div class="match-list" id="recent-matches"><div class="empty-state">検索したチームの最近の試合をここに表示します。</div></div></section>
+        <section class="card ai-card">
+          <div class="card-head"><div><div class="card-title">AI分析レポート</div><div class="card-caption">統計データをAIへ渡して解説・傾向分析</div></div><div class="ai-actions"><button class="secondary-button" id="team-ai-button" type="button">レポート生成</button></div></div>
+          <div class="ai-output" id="team-ai-output">AI設定を保存し、チームを検索すると分析レポートを生成できます。</div>
+        </section>
+      </section>
+
+      <section id="match-view" class="view" aria-label="試合分析">
+        <div class="section-heading" style="margin-top:0"><div><h3>知りたい試合を分析</h3><p>対戦する2チームを指定して、直近の成績や得点傾向を比較します。</p></div></div>
+        <form class="match-form" id="match-search-form">
+          <div><label class="field-label" for="home-query">ホームチーム</label><input id="home-query" type="search" placeholder="例：Liverpool" autocomplete="off" required></div>
+          <div><label class="field-label" for="away-query">アウェイチーム</label><input id="away-query" type="search" placeholder="例：Chelsea" autocomplete="off" required></div>
+          <button class="primary-button" id="match-search-button" type="submit">対戦を分析</button>
+        </form>
+        <div class="status-line" id="match-status" role="status" aria-live="polite"></div>
+        <div class="match-result" id="match-result"><div class="empty-state">チーム名を入力して「対戦を分析」を押してください。両チームの直近の試合データを取得し、比較します。</div></div>
+        <section class="card" id="match-rankings" style="margin-top:14px">
+          <div class="card-head"><div><div class="card-title">試合別 部門ランキング</div><div class="card-caption">得点・シュート・パス・守備などをチーム順位化</div></div></div>
+          <div class="ranking-empty" id="match-rankings-result">対戦データを取得すると、各部門の1位・2位を表示します。</div>
+        </section>
+        <section class="card ai-card" id="match-ai-card">
+          <div class="card-head"><div><div class="card-title">AI対戦レポート</div><div class="card-caption">勝敗傾向・得点傾向・注目ポイントを生成</div></div><button class="secondary-button" id="match-ai-button" type="button">レポート生成</button></div>
+          <div class="ai-output" id="match-ai-output">対戦分析の結果をもとにAIレポートを生成できます。</div>
+        </section>
+      </section>
+      <section id="player-view" class="view" aria-label="選手分析">
+        <div class="section-heading" style="margin-top:0"><div><h3>選手を検索</h3><p>選手名だけでも検索できます。チーム名を併記すると絞り込めます。</p></div></div>
+        <form class="match-form" id="player-search-form">
+          <div><label class="field-label" for="player-name-query">選手名</label><input id="player-name-query" type="search" placeholder="例：三笘薫 / Bukayo Saka" autocomplete="off" required></div>
+          <div><label class="field-label" for="player-team-query">所属チーム（任意）</label><input id="player-team-query" type="search" placeholder="例：ブライトン / Brighton" autocomplete="off"></div>
+          <button class="primary-button" id="player-search-button" type="submit">選手を検索</button>
+        </form>
+        <div class="status-line" id="player-status" role="status" aria-live="polite"></div>
+        <div class="match-result" id="player-result"><div class="empty-state">選手名を入力して検索してください。ポジション、背番号、年齢、国籍、シーズン統計を表示します。</div></div>
+      </section>
+      <div class="modal-backdrop" id="ai-modal" role="dialog" aria-modal="true" aria-labelledby="ai-modal-title">
+        <div class="modal">
+          <div class="modal-head"><h3 id="ai-modal-title">AI API設定</h3><button class="secondary-button" id="ai-modal-close" type="button">閉じる</button></div>
+          <form class="modal-grid" id="ai-settings-form">
+            <div><label class="field-label" for="ai-endpoint">エンドポイント（OpenAI互換）</label><input id="ai-endpoint" value="https://api.openai.com/v1/chat/completions" placeholder="https://api.openai.com/v1/chat/completions"></div>
+            <div><label class="field-label" for="ai-model">モデル</label><input id="ai-model" value="gpt-4o-mini" placeholder="gpt-4o-mini"></div>
+            <div><label class="field-label" for="ai-key">APIキー</label><input id="ai-key" type="password" placeholder="ブラウザーのセッションにのみ保存"></div>
+            <button class="primary-button" style="min-height:42px" type="submit">設定を保存</button>
+            <div class="footnote">APIキーはソースコードや永続ストレージには保存されません。ブラウザーのセッション終了時に削除されます。ブラウザーから直接のAPI利用でCORS制限がある場合があります。</div>
+          </form>
+        </div>
+      </div>
+      <p class="footnote">サッカーデータ：ESPN公開API。AI機能：OpenAI互換API。外部データ・AI出力の正確性は保証されません。試合前の予測や賭けの判断目的ではなく、分析の補助としてご利用ください。</p>
+    </main>
+  </div>
+
+  <script>
+    const ESPN_ROOT = "https://site.api.espn.com/apis/site/v2/sports/soccer";
+    const ESPN_LEAGUES = ["eng.1", "esp.1", "ita.1", "ger.1", "fra.1", "jpn.1", "usa.1", "uefa.champions"];
+    const TEAM_ALIASES = {
+      "アーセナル": "Arsenal",
+      "チェルシー": "Chelsea",
+      "リヴァプール": "Liverpool",
+      "マンチェスターシティ": "Manchester City",
+      "マンチェスター・シティ": "Manchester City",
+      "マンチェスターユナイテッド": "Manchester United",
+      "マンチェスター・ユナイテッド": "Manchester United",
+      "トッテナム": "Tottenham",
+      "ニューカッスル": "Newcastle United",
+      "ブライトン": "Brighton",
+      "レアルマドリード": "Real Madrid",
+      "レアル・マドリード": "Real Madrid",
+      "バルセロナ": "Barcelona",
+      "バイエルン": "Bayern Munich",
+      "バイエルンミュンヘン": "Bayern Munich",
+      "ドルトムント": "Borussia Dortmund",
+      "ユベントス": "Juventus",
+      "インテル": "Internazionale",
+      "ミラン": "AC Milan",
+      "パリサンジェルマン": "Paris Saint-Germain",
+      "パリ・サンジェルマン": "Paris Saint-Germain",
+      "鹿島アントラーズ": "Kashima",
+      "浦和レッズ": "Urawa",
+      "横浜fマリノス": "Yokohama",
+      "横浜マリノス": "Yokohama",
+      "川崎フロンターレ": "Kawasaki",
+      "サンフレッチェ広島": "Hiroshima",
+      "ヴィッセル神戸": "Vissel Kobe",
+      "名古屋グランパス": "Nagoya",
+      "fc東京": "Tokyo",
+      "東京ヴェルディ": "Tokyo Verdy",
+      "セレッソ大阪": "Cerezo",
+      "ガンバ大阪": "Gamba"
+    };
+    const PLAYER_ALIASES = {
+      "三笘薫": "Kaoru Mitoma",
+      "三笘 薫": "Kaoru Mitoma",
+      "久保建英": "Takefusa Kubo",
+      "久保 建英": "Takefusa Kubo",
+      "南野拓実": "Takumi Minamino",
+      "南野 拓実": "Takumi Minamino",
+      "堂安律": "Ritsu Doan",
+      "堂安 律": "Ritsu Doan",
+      "鎌田大地": "Daichi Kamada",
+      "鎌田 大地": "Daichi Kamada",
+      "冨安健洋": "Takehiro Tomiyasu",
+      "冨安 健洋": "Takehiro Tomiyasu",
+      "遠藤航": "Wataru Endo",
+      "遠藤 航": "Wataru Endo",
+      "富安健洋": "Takehiro Tomiyasu",
+      "板倉滉": "Ko Itakura",
+      "板倉 滉": "Ko Itakura"
+    };
+    const PLAYER_IDS = {
+      "三笘薫": "274278",
+      "三笘 薫": "274278",
+      "久保建英": "373351",
+      "久保 建英": "373351",
+      "南野拓実": "335551",
+      "南野 拓実": "335551",
+      "遠藤航": "372853",
+      "遠藤 航": "372853",
+      "鎌田大地": "401970",
+      "鎌田 大地": "401970",
+      "冨安健洋": "419411",
+      "冨安 健洋": "419411",
+      "富安健洋": "419411",
+      "堂安律": "403266",
+      "堂安 律": "403266"
+    };
+    const PLAYER_TEAMS = {
+      "三笘薫": "Brighton",
+      "三笘 薫": "Brighton",
+      "久保建英": "Real Sociedad",
+      "久保 建英": "Real Sociedad",
+      "南野拓実": "Monaco",
+      "南野 拓実": "Monaco",
+      "遠藤航": "Liverpool",
+      "遠藤 航": "Liverpool",
+      "鎌田大地": "Crystal Palace",
+      "鎌田 大地": "Crystal Palace",
+      "冨安健洋": "Arsenal",
+      "冨安 健洋": "Arsenal",
+      "富安健洋": "Arsenal",
+      "堂安律": "Frankfurt",
+      "堂安 律": "Frankfurt"
+    };
+    const cache = new Map();
+    const $ = (selector) => document.querySelector(selector);
+    const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[char]);
+
+    function setStatus(element, message, isError = false) {
+      element.textContent = message;
+      element.classList.toggle("error", isError);
+    }
+
+    async function fetchJson(url) {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(`データサービスからエラーが返されました（${response.status}）。`);
+      return response.json();
+    }
+
+    async function resolveJapaneseName(query) {
+      if (!/[^\x00-\x7F]/.test(query)) return query;
+      try {
+        const searchUrl = `https://ja.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(query)}&gsrlimit=5&prop=langlinks&lllang=en&lllimit=1&format=json&origin=*`;
+        const data = await fetchJson(searchUrl);
+        const pages = data.query?.pages ? Object.values(data.query.pages) : [];
+        const linked = pages.find((page) =>
+          page.langlinks?.some((link) => link.lang === "en")
+        );
+        if (linked) {
+          const link = linked.langlinks.find((item) => item.lang === "en");
+          if (link?.title) return link.title;
+        }
+        const directUrl = `https://ja.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(query)}&prop=langlinks&lllang=en&lllimit=1&format=json&origin=*`;
+        const direct = await fetchJson(directUrl);
+        const directPages = direct.query?.pages ? Object.values(direct.query.pages) : [];
+        for (const page of directPages) {
+          const link = page.langlinks?.find((item) => item.lang === "en");
+          if (link?.title) return link.title;
+        }
+      } catch {
+        // 名前解決に失敗した場合は入力名をそのままESPNへ渡す。
+      }
+      return query;
+    }
+
+    async function findTeam(query) {
+      const originalQuery = query.trim();
+      const aliasQuery = TEAM_ALIASES[originalQuery] || TEAM_ALIASES[originalQuery.replace(/\s/g, "")] || originalQuery;
+      const key = originalQuery.toLowerCase();
+      if (cache.has(`team:${key}`)) return cache.get(`team:${key}`);
+      const resolvedQuery = await resolveJapaneseName(aliasQuery);
+      const requested = resolvedQuery.replace(/[^a-zA-Z0-9\u3040-\u30ff\u3400-\u9fff]/g, "").toLowerCase();
+      try {
+        const searchData = await fetchJson(`https://site.api.espn.com/apis/common/v3/search?query=${encodeURIComponent(resolvedQuery)}&limit=30&type=team`);
+        const normalizeName = (name) => String(name || "").replace(/[^a-zA-Z0-9\u3040-\u30ff\u3400-\u9fff]/g, "").toLowerCase();
+        const candidates = (searchData.items || []).filter((item) => item.sport === "soccer");
+        const selectedCandidate =
+          candidates.find((item) => normalizeName(item.displayName) === requested) ||
+          candidates.find((item) =>
+            [item.displayName, item.name, item.location, item.shortDisplayName]
+              .some((name) => normalizeName(name) === requested)
+          );
+        if (selectedCandidate) {
+          const selected = {
+            ...selectedCandidate,
+            id: selectedCandidate.id,
+            idTeam: selectedCandidate.id,
+            __league: selectedCandidate.defaultLeagueSlug
+          };
+          cache.set(`team:${key}`, selected);
+          return selected;
+        }
+      } catch {
+        // Falls back to league team lists below.
+      }
+      const lists = await Promise.all(ESPN_LEAGUES.map(async (league) => {
+        try {
+          const data = await fetchJson(`${ESPN_ROOT}/${league}/teams?limit=100`);
+          return (data.sports?.[0]?.leagues?.[0]?.teams || []).map((entry) => ({ ...entry.team, __league: league }));
+        } catch {
+          return [];
+        }
+      }));
+      const teams = lists.flat();
+      const normalizeName = (name) => String(name || "").replace(/[^a-zA-Z0-9\u3040-\u30ff\u3400-\u9fff]/g, "").toLowerCase();
+      const selected = teams.find((team) =>
+        [team.displayName, team.name, team.location, team.shortDisplayName, team.nickname]
+          .some((name) => normalizeName(name) === requested)
+      ) || teams.find((team) =>
+        [team.displayName, team.name, team.location, team.shortDisplayName, team.nickname]
+          .some((name) => {
+            const normalized = normalizeName(name);
+            return normalized && (normalized.includes(requested) || requested.includes(normalized));
+          })
+      );
+      if (!selected) throw new Error("チームが見つかりませんでした。英語名や正式名称でもう一度検索してください。");
+      cache.set(`team:${key}`, selected);
+      return selected;
+    }
+
+    function normalizeEvent(event, teamId) {
+      const competition = event.competitions?.[0];
+      if (!competition?.competitors) return null;
+      const own = competition.competitors.find((item) => String(item.team?.id) === String(teamId));
+      const opponent = competition.competitors.find((item) => String(item.team?.id) !== String(teamId));
+      if (!own || !opponent || !competition.status?.type?.completed) return null;
+      const goals = Number(own.score?.displayValue ?? own.score?.value);
+      const conceded = Number(opponent.score?.displayValue ?? opponent.score?.value);
+      if (!Number.isFinite(goals) || !Number.isFinite(conceded)) return null;
+      const date = event.date || competition.date || "";
+      const dateText = date ? new Date(date).toLocaleDateString("ja-JP", { month: "2-digit", day: "2-digit" }) : "日付不明";
+      return {
+        id: event.id,
+        date: dateText,
+        dateSort: date ? new Date(date).getTime() : 0,
+        opponent: opponent.team?.displayName || opponent.team?.name || "対戦相手不明",
+        competition: event.league?.name || competition.league?.name || "大会情報なし",
+        goals,
+        conceded,
+        result: goals > conceded ? "W" : goals === conceded ? "D" : "L",
+        event
+      };
+    }
+
+    async function loadTeamData(team) {
+      const teamId = team.idTeam || team.id;
+      const key = `matches:${teamId}`;
+      if (cache.has(key)) return cache.get(key);
+      const response = await fetchJson(`${ESPN_ROOT}/${team.__league}/teams/${encodeURIComponent(teamId)}/schedule`);
+      const events = (response.events || []).map((event) => normalizeEvent(event, teamId))
+        .filter(Boolean).sort((a, b) => b.dateSort - a.dateSort).slice(0, 10);
+      if (!events.length) throw new Error("このチームの最近の試合データが見つかりませんでした。別のチーム名をお試しください。");
+      const result = { events, teamId };
+      cache.set(key, result);
+      return result;
+    }
+
+    async function loadStandings(team) {
+      if (!team.__league) return null;
+      const key = `standings:${team.__league}`;
+      if (cache.has(key)) return cache.get(key);
+      try {
+        const data = await fetchJson(`https://site.api.espn.com/apis/v2/sports/soccer/${team.__league}/standings`);
+        const entries = (data.children || []).flatMap((group) =>
+          (group.standings?.entries || []).map((entry) => ({ ...entry, groupName: group.name }))
+        );
+        cache.set(key, entries);
+        return entries;
+      } catch {
+        return null;
+      }
+    }
+
+    function average(values) {
+      const usable = values.filter((value) => value !== null);
+      return usable.length ? usable.reduce((sum, value) => sum + value, 0) / usable.length : null;
+    }
+
+    function formatAverage(value) {
+      return value === null ? "—" : value.toFixed(1);
+    }
+
+    function getMetrics(events) {
+      const knownResults = events.filter((event) => event.result);
+      return {
+        wins: knownResults.filter((event) => event.result === "W").length,
+        draws: knownResults.filter((event) => event.result === "D").length,
+        losses: knownResults.filter((event) => event.result === "L").length,
+        avgGoals: average(events.map((event) => event.goals)),
+        avgConceded: average(events.map((event) => event.conceded)),
+        cleanSheets: events.filter((event) => event.conceded === 0).length,
+        scored: events.filter((event) => event.goals !== null && event.goals > 0).length,
+        matches: events.length
+      };
+    }
+
+    function renderMetrics(events, standingsEntry) {
+      const metrics = getMetrics(events);
+      const known = metrics.wins + metrics.draws + metrics.losses;
+      const rankStat = standingsEntry?.stats?.find((stat) => stat.name === "rank");
+      const pointsStat = standingsEntry?.stats?.find((stat) => stat.name === "points");
+      const gamesStat = standingsEntry?.stats?.find((stat) => stat.name === "gamesPlayed");
+      const rank = rankStat?.displayValue || rankStat?.value || standingsEntry?.note?.rank;
+      const leagueRank = rank === undefined || rank === null || rank === "" ? "—" : `${rank}位`;
+      const points = pointsStat?.displayValue || pointsStat?.value;
+      const games = gamesStat?.displayValue || gamesStat?.value;
+      const values = [
+        [`${metrics.wins} / ${metrics.draws} / ${metrics.losses}`, "試合結果が判明した試合"],
+        [formatAverage(metrics.avgGoals), "1試合あたりの平均得点"],
+        [formatAverage(metrics.avgConceded), "1試合あたりの平均失点"],
+        [metrics.cleanSheets, `直近${metrics.matches}試合中`],
+        [leagueRank, standingsEntry ? `${points ?? "—"}ポイント · ${games ?? "—"}試合` : "順位表を取得できません"]
+      ];
+      $("#team-metrics").innerHTML = values.map(([value, foot], index) => {
+        const label = ["勝 / 分 / 敗", "平均得点", "平均失点", "無失点試合", "リーグ順位"][index];
+        const unit = index === 1 || index === 2 ? "<small>ゴール</small>" : "";
+        return `<article class="metric"><div class="metric-label">${label}</div><div class="metric-value">${escapeHtml(value)}${unit}</div><div class="metric-foot">${escapeHtml(foot)}</div></article>`;
+      }).join("");
+      $("#team-summary-label").textContent = `直近${metrics.matches}試合のスコアから算出`;
+      $("#match-count-note").textContent = `${metrics.matches}試合 / 結果判明 ${known}試合`;
+    }
+
+    function renderForm(events) {
+      const reversed = [...events].reverse();
+      const dates = reversed.map((event) => `<span>${escapeHtml(event.date)}</span>`).join("");
+      const boxes = reversed.map((event) => {
+        const label = event.result || "—";
+        const cls = event.result === "W" ? "win" : event.result === "D" ? "draw" : event.result === "L" ? "loss" : "draw";
+        return `<div class="form-item ${cls}" title="${escapeHtml(event.opponent)} ${event.goals ?? "?"}-${event.conceded ?? "?"}">${label}</div>`;
+      }).join("");
+      const scores = reversed.map((event) => event.goals).filter((value) => value !== null);
+      const max = Math.max(4, ...scores);
+      const width = 620, height = 145, left = 34, right = 12, top = 14, bottom = 23;
+      const points = reversed.map((event, index) => {
+        if (event.goals === null) return null;
+        const x = reversed.length === 1 ? width / 2 : left + index * (width - left - right) / (reversed.length - 1);
+        const y = top + (max - event.goals) / max * (height - top - bottom);
+        return { x, y, goals: event.goals };
+      });
+      const valid = points.filter(Boolean);
+      const line = valid.map((point, index) => `${index ? "L" : "M"}${point.x},${point.y}`).join(" ");
+      const area = valid.length ? `${line} L${valid[valid.length - 1].x},${height - bottom} L${valid[0].x},${height - bottom} Z` : "";
+      const dots = valid.map((point) => `<circle class="chart-dot" cx="${point.x}" cy="${point.y}" r="4"><title>${point.goals}得点</title></circle>`).join("");
+      const labels = [0, Math.ceil(max / 2), max].map((value) => {
+        const y = top + (max - value) / max * (height - top - bottom);
+        return `<text class="chart-label" x="0" y="${y + 3}">${value}</text><line class="chart-grid" x1="${left}" y1="${y}" x2="${width}" y2="${y}"/>`;
+      }).join("");
+      $("#form-container").innerHTML = `<div class="form-strip">${boxes}</div><div class="form-dates">${dates}</div><div class="chart-wrap"><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="直近試合の得点推移"><defs><linearGradient id="chartFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#c8f169" stop-opacity=".2"/><stop offset="100%" stop-color="#c8f169" stop-opacity="0"/></linearGradient></defs>${labels}<path class="chart-area" d="${area}"/><path class="chart-line" d="${line}"/>${dots}</svg></div>`;
+    }
+
+    function renderBars(events) {
+      const stats = getMetrics(events);
+      const total = stats.wins + stats.draws + stats.losses;
+      const winRate = total ? Math.round(stats.wins / total * 100) : null;
+      const values = [
+        ["勝率", winRate, "%"],
+        ["得点した試合", stats.matches ? Math.round(stats.scored / stats.matches * 100) : null, "%"],
+        ["無失点率", stats.matches ? Math.round(stats.cleanSheets / stats.matches * 100) : null, "%"]
+      ];
+      $("#team-bars").innerHTML = `<div class="bars">${values.map(([label, value, unit]) => {
+        const shown = value === null ? "—" : `${value}${unit}`;
+        return `<div class="bar-line"><span>${label}</span><div class="bar-track"><div class="bar-fill" style="width:${value ?? 0}%"></div></div><span class="bar-value">${shown}</span></div>`;
+      }).join("")}</div><div class="footnote">スコアが取得できた試合をもとに算出。シュート数などの詳細スタッツはデータがある場合のみ表示されます。</div>`;
+    }
+
+    function renderPlayers(events) {
+      const goals = new Map();
+      for (const match of events) {
+        const event = match.event;
+        for (const side of ["Home", "Away"]) {
+          for (const field of [`str${side}GoalDetails`, `str${side}LineupForward`, `str${side}LineupMidfield`, `str${side}LineupDefense`, `str${side}LineupGoalkeeper`, `str${side}LineupSubstitutes`]) {
+            const text = event[field];
+            if (!text || typeof text !== "string") continue;
+            const names = text.split(/[;,|]/).map((part) => part.trim()).filter(Boolean);
+            if (field.endsWith("GoalDetails")) {
+              for (const item of names) {
+                const player = item.split(" (")[0].replace(/\s+\d+\s*['′].*$/, "").trim();
+                if (player && /[A-Za-z\u00C0-\u024F\u3040-\u30ff\u3400-\u9fff]/.test(player)) {
+                  goals.set(player, (goals.get(player) || 0) + 1);
+                }
+              }
+            }
+          }
+        }
+      }
+      const rows = [...goals.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
+      $("#players-body").innerHTML = rows.length
+        ? rows.map(([name, count]) => `<tr><td>${escapeHtml(name)}</td><td>${count}</td><td>—</td><td class="rating">得点記録あり</td></tr>`).join("")
+        : `<tr><td colspan="4" class="empty-state">取得した試合データに選手別の記録はありません。選手の出場記録や得点情報は、データ提供元が試合ごとに掲載している場合のみ表示できます。</td></tr>`;
+    }
+
+    function renderRecentMatches(events) {
+      $("#recent-matches").innerHTML = events.map((event) => {
+        const score = event.goals === null || event.conceded === null ? "—" : `${event.goals} - ${event.conceded}`;
+        const resultClass = event.result ? event.result === "W" ? "win" : event.result === "D" ? "draw" : "loss" : "";
+        const resultJa = event.result === "W" ? "勝" : event.result === "D" ? "分" : event.result === "L" ? "敗" : "結果不明";
+        return `<div class="match-row"><div class="match-date">${escapeHtml(event.date)}</div><div><div class="match-opponent">vs ${escapeHtml(event.opponent)}</div><div class="match-competition">${escapeHtml(event.competition)} · ${resultJa}</div></div><div class="score ${resultClass}">${score}</div></div>`;
+      }).join("");
+    }
+
+    async function searchTeam(query) {
+      const status = $("#team-status");
+      const button = $("#team-search-button");
+      button.disabled = true;
+      button.textContent = "取得中…";
+      setStatus(status, "チームと直近の試合データを取得しています。");
+      try {
+        const team = await findTeam(query);
+        const data = await loadTeamData(team);
+        const standings = await loadStandings(team);
+        const teamId = team.idTeam || team.id;
+        const standingsEntry = standings?.find((entry) => String(entry.team?.id) === String(teamId));
+        $("#team-name").textContent = team.displayName || team.name || team.location || query;
+        $("#team-meta").textContent = [team.__league?.toUpperCase(), team.location].filter(Boolean).join(" · ") || "チーム情報";
+        const badge = team.logos?.find((logo) => logo.href)?.href;
+        $("#team-crest").innerHTML = badge ? `<img src="${escapeHtml(badge)}" alt="" style="width:34px;height:34px;object-fit:contain">` : "⚽";
+        renderMetrics(data.events, standingsEntry);
+        renderForm(data.events);
+        renderBars(data.events);
+        renderPlayers(data.events);
+        renderRecentMatches(data.events);
+        setStatus(status, `${data.events.length}試合のデータを取得しました。`);
+        $("#team-query").value = team.displayName || team.name || team.location || query;
+        window.currentTeam = { team, events: data.events };
+      } catch (error) {
+        setStatus(status, error.message || "データを取得できませんでした。時間をおいて再度お試しください。", true);
+      } finally {
+        button.disabled = false;
+        button.textContent = "チームを検索";
+      }
+    }
+
+    function compareStat(label, left, right, higherIsBetter = true, unit = "") {
+      if (left === null || right === null) {
+        return `<div class="compare-stat"><span class="compare-number">—</span><div class="compare-meter left"><span style="width:0%"></span></div><span class="compare-label">${label}</span><div class="compare-meter right"><span style="width:0%"></span></div><span class="compare-number">—</span></div>`;
+      }
+      const leftBetter = higherIsBetter ? left > right : left < right;
+      const rightBetter = higherIsBetter ? right > left : right < left;
+      const max = Math.max(left, right, 0.1);
+      const leftWidth = Math.max(6, left / max * 100);
+      const rightWidth = Math.max(6, right / max * 100);
+      return `<div class="compare-stat"><span class="compare-number ${leftBetter ? "better" : ""}">${left}${unit}</span><div class="compare-meter left"><span class="${leftBetter ? "better-fill" : ""}" style="width:${leftWidth}%"></span></div><span class="compare-label">${label}</span><div class="compare-meter right"><span class="${rightBetter ? "better-fill" : ""}" style="width:${rightWidth}%"></span></div><span class="compare-number ${rightBetter ? "better" : ""}">${right}${unit}</span></div>`;
+    }
+
+    function parseNumericStat(value) {
+      if (value === null || value === undefined) return null;
+      const parsed = parseFloat(String(value).replace(/[^0-9.-]/g, ""));
+      return Number.isFinite(parsed) ? parsed : null;
+    }
+
+    async function loadMatchRankings(leftTeam, leftEvents, rightTeam, rightEvents) {
+      const leftName = leftTeam.displayName || leftTeam.name || leftTeam.location;
+      const rightName = rightTeam.displayName || rightTeam.name || rightTeam.location;
+      const direct = leftEvents.find((event) =>
+        String(event.opponent).toLowerCase() === String(rightName).toLowerCase()
+      ) || rightEvents.find((event) =>
+        String(event.opponent).toLowerCase() === String(leftName).toLowerCase()
+      );
+      const event = direct || leftEvents[0];
+      if (!event?.id) return;
+      try {
+        const summary = await fetchJson(`${ESPN_ROOT}/${leftTeam.__league}/summary?event=${encodeURIComponent(event.id)}`);
+        const teams = summary.boxscore?.teams || [];
+        if (teams.length < 2) {
+          $("#match-rankings-result").innerHTML = `<div class="ranking-empty">この試合のチーム別統計は取得できませんでした。</div>`;
+          return;
+        }
+        const categories = [
+          ["totalShots", "シュート"],
+          ["shotsOnTarget", "枠内シュート"],
+          ["possessionPct", "支配率"],
+          ["accuratePasses", "正確なパス"],
+          ["effectiveTackles", "タックル成功"],
+          ["interceptions", "インターセプト"],
+          ["effectiveClearance", "クリアランス成功"],
+          ["wonCorners", "コーナーキック"]
+        ];
+        const lowerIsBetter = new Set(["foulsCommitted", "yellowCards", "redCards", "offsides"]);
+        const cards = categories.map(([name, label]) => {
+          const rows = teams.map((team) => {
+            const stat = (team.statistics || []).find((item) => item.name === name);
+            const value = parseNumericStat(stat?.displayValue);
+            return { team: team.team?.displayName || team.team?.name || "チーム不明", value };
+          }).filter((row) => row.value !== null);
+          if (!rows.length) return null;
+          rows.sort((a, b) => lowerIsBetter.has(name) ? a.value - b.value : b.value - a.value);
+          const rankRows = rows.slice(0, 3).map((row, index) => {
+            const unit = name === "possessionPct" || name === "passPct" ? "%" : "";
+            return `<div class="rank-row rank-${index + 1}"><span class="rank-number">${index + 1}</span><span class="rank-team">${escapeHtml(row.team)}</span><span class="rank-value">${row.value}${unit}</span></div>`;
+          }).join("");
+          const rankedRows = rows.length < 3
+            ? `${rankRows}${rows.length < 2 ? "" : ""}<div class="rank-row"><span class="rank-number">3</span><span class="rank-team">データなし</span><span class="rank-value">—</span></div>`
+            : rankRows;
+          return `<article class="ranking-card"><h4>${label}</h4>${rankedRows}</article>`;
+        }).filter(Boolean).join("");
+        $("#match-rankings-result").innerHTML = cards
+          ? `<div class="rankings-grid">${cards}</div><div class="footnote">${direct ? "この試合のチーム別統計" : "直接対戦のデータが見つからないため、各チームの直近試合のチーム別ランキングではありません。表示した試合は片方チームの直近試合です。"} 1位が最大値、ただしファウル等は取得データに応じて最小値を上位にします。</div>`
+          : `<div class="ranking-empty">各部門のチーム別統計は取得できませんでした。</div>`;
+      } catch {
+        $("#match-rankings-result").innerHTML = `<div class="ranking-empty">試合別統計を取得できませんでした。</div>`;
+      }
+    }
+
+    function renderComparison(leftTeam, leftEvents, rightTeam, rightEvents) {
+      const leftStats = getMetrics(leftEvents);
+      const rightStats = getMetrics(rightEvents);
+      const leftWinRate = leftStats.wins + leftStats.draws + leftStats.losses ? Math.round(leftStats.wins / (leftStats.wins + leftStats.draws + leftStats.losses) * 100) : null;
+      const rightWinRate = rightStats.wins + rightStats.draws + rightStats.losses ? Math.round(rightStats.wins / (rightStats.wins + rightStats.draws + rightStats.losses) * 100) : null;
+      const leftGoals = leftStats.avgGoals === null ? null : Number(leftStats.avgGoals.toFixed(1));
+      const rightGoals = rightStats.avgGoals === null ? null : Number(rightStats.avgGoals.toFixed(1));
+      const leftConceded = leftStats.avgConceded === null ? null : Number(leftStats.avgConceded.toFixed(1));
+      const rightConceded = rightStats.avgConceded === null ? null : Number(rightStats.avgConceded.toFixed(1));
+      let insight = "取得したデータから比較しました。両チームの対戦相手や大会が異なる場合があるため、傾向の参考としてご覧ください。";
+      if (leftWinRate !== null && rightWinRate !== null) {
+        if (leftWinRate > rightWinRate) insight = `${leftTeam.displayName || leftTeam.name}は直近の勝率で${rightTeam.displayName || rightTeam.name}を上回っています。平均得点・失点もあわせて比較し、試合の傾向を確認してください。`;
+        else if (rightWinRate > leftWinRate) insight = `${rightTeam.displayName || rightTeam.name}は直近の勝率で${leftTeam.displayName || leftTeam.name}を上回っています。平均得点・失点もあわせて比較し、試合の傾向を確認してください。`;
+        else insight = "両チームの直近勝率は同じです。平均得点や失点の差を試合の見どころとして確認してください。";
+      }
+      const leftName = leftTeam.displayName || leftTeam.name || leftTeam.location;
+      const rightName = rightTeam.displayName || rightTeam.name || rightTeam.location;
+      const leftBadge = leftTeam.logos?.[0]?.href;
+      const rightBadge = rightTeam.logos?.[0]?.href;
+      window.currentComparison = { leftTeam, leftEvents, rightTeam, rightEvents };
+      $("#match-result").innerHTML = `<section class="card"><div class="comparison"><div class="compare-team"><div class="crest">${leftBadge ? `<img src="${escapeHtml(leftBadge)}" alt="" style="width:32px;height:32px;object-fit:contain">` : "⚽"}</div><strong>${escapeHtml(leftName)}</strong><span>直近${leftStats.matches}試合</span></div><div class="versus">VS</div><div class="compare-team"><div class="crest">${rightBadge ? `<img src="${escapeHtml(rightBadge)}" alt="" style="width:32px;height:32px;object-fit:contain">` : "⚽"}</div><strong>${escapeHtml(rightName)}</strong><span>直近${rightStats.matches}試合</span></div></div><div class="compare-stats">${compareStat("勝率", leftWinRate, rightWinRate, true, "%")}${compareStat("平均得点", leftGoals, rightGoals, true)}${compareStat("平均失点", leftConceded, rightConceded, false)}${compareStat("無失点試合", leftStats.cleanSheets, rightStats.cleanSheets, true)}</div><div class="insight">${escapeHtml(insight)}</div><p class="footnote">各チームの最近の試合結果を比較しています。指定した2チーム同士の直接対戦結果や予測ではありません。試合・選手の追加スタッツはデータ提供状況により異なります。</p></section>`;
+    }
+
+    function getAiSettings() {
+      return {
+        endpoint: sessionStorage.getItem("touchline_ai_endpoint"),
+        model: sessionStorage.getItem("touchline_ai_model"),
+        key: sessionStorage.getItem("touchline_ai_key")
+      };
+    }
+
+    async function generateAiReport(prompt, outputElement, button) {
+      const settings = getAiSettings();
+      if (!settings.endpoint || !settings.model || !settings.key) {
+        $("#ai-modal").classList.add("open");
+        outputElement.textContent = "AI APIの設定を保存してください。";
+        return;
+      }
+      button.disabled = true;
+      const oldText = button.textContent;
+      button.textContent = "生成中…";
+      outputElement.textContent = "統計データをもとにレポートを生成しています。";
+      outputElement.classList.add("loading");
+      try {
+        const response = await fetch(settings.endpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${settings.key}`
+          },
+          body: JSON.stringify({
+            model: settings.model,
+            temperature: 0.3,
+            messages: [
+              { role: "system", content: "あなたはサッカー分析アナリストです。与えられた統計だけを根拠に、日本語で簡潔かつ具体的に分析してください。推測は明示し、試合前予測や賭けの確定判断は避けてください。" },
+              { role: "user", content: prompt }
+            ]
+          })
+        });
+        if (!response.ok) throw new Error(`AI APIエラー（${response.status}）`);
+        const data = await response.json();
+        const text = data.choices?.[0]?.message?.content;
+        if (!text) throw new Error("AI APIから分析テキストを取得できませんでした。");
+        outputElement.textContent = text;
+      } catch (error) {
+        outputElement.textContent = `${error.message || "AIレポートを生成できませんでした。"}`;
+      } finally {
+        outputElement.classList.remove("loading");
+        button.disabled = false;
+        button.textContent = oldText;
+      }
+    }
+
+    $("#ai-settings-button").addEventListener("click", () => $("#ai-modal").classList.add("open"));
+    $("#ai-modal-close").addEventListener("click", () => $("#ai-modal").classList.remove("open"));
+    $("#ai-modal").addEventListener("click", (event) => {
+      if (event.target === $("#ai-modal")) $("#ai-modal").classList.remove("open");
+    });
+    $("#ai-settings-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      sessionStorage.setItem("touchline_ai_endpoint", $("#ai-endpoint").value.trim());
+      sessionStorage.setItem("touchline_ai_model", $("#ai-model").value.trim());
+      sessionStorage.setItem("touchline_ai_key", $("#ai-key").value.trim());
+      $("#ai-modal").classList.remove("open");
+    });
+
+    $("#team-ai-button").addEventListener("click", () => {
+      if (!window.currentTeam) {
+        $("#team-ai-output").textContent = "まずチームを検索してください。";
+        return;
+      }
+      const { team, events } = window.currentTeam;
+      const metrics = getMetrics(events);
+      const prompt = `チーム名: ${team.displayName || team.name}\n直近試合数: ${events.length}\n勝分敗: ${metrics.wins}-${metrics.draws}-${metrics.losses}\n平均得点: ${formatAverage(metrics.avgGoals)}\n平均失点: ${formatAverage(metrics.avgConceded)}\n無失点試合: ${metrics.cleanSheets}\n直近スコア: ${events.slice().reverse().map((item) => `${item.goals}-${item.conceded} vs ${item.opponent}`).join(" / ")}\nこのチームの強み、課題、直近の傾向、次戦で注目すべき点を日本語で分析してください。`;
+      generateAiReport(prompt, $("#team-ai-output"), $("#team-ai-button"));
+    });
+
+    $("#match-ai-button").addEventListener("click", () => {
+      if (!window.currentComparison) {
+        $("#match-ai-output").textContent = "まず2チームの対戦を分析してください。";
+        return;
+      }
+      const { leftTeam, leftEvents, rightTeam, rightEvents } = window.currentComparison;
+      const left = getMetrics(leftEvents);
+      const right = getMetrics(rightEvents);
+      const prompt = `対戦チーム: ${leftTeam.displayName || leftTeam.name} 対 ${rightTeam.displayName || rightTeam.name}\n左チーム勝分敗=${left.wins}-${left.draws}-${left.losses}、平均得点=${formatAverage(left.avgGoals)}、平均失点=${formatAverage(left.avgConceded)}、無失点=${left.cleanSheets}\n右チーム勝分敗=${right.wins}-${right.draws}-${right.losses}、平均得点=${formatAverage(right.avgGoals)}、平均失点=${formatAverage(right.avgConceded)}、無失点=${right.cleanSheets}\n両チームの比較で、得点力、守備、直近フォーム、試合の注目ポイントを日本語で分析してください。直接対戦予測を断定せず、統計が示す傾向として説明してください。`;
+      generateAiReport(prompt, $("#match-ai-output"), $("#match-ai-button"));
+    });
+
+    function getPlayerStats(athlete) {
+      const categories = athlete?.statistics?.splits?.categories || [];
+      const stats = {};
+      categories.forEach((category) => {
+        (category.stats || []).forEach((stat) => {
+          stats[stat.name] = stat.displayValue ?? stat.value ?? "—";
+        });
+      });
+      for (const [key, value] of Object.entries(stats)) {
+        if (/distance/i.test(key) || /distance/i.test(String(value))) stats.runningDistance = value;
+      }
+      return stats;
+    }
+
+    async function getPlayerPhoto(name, athlete) {
+      if (athlete?.headshot?.href) return athlete.headshot.href;
+      try {
+        const query = encodeURIComponent(name);
+        const data = await fetchJson(`https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${query}&gsrlimit=5&prop=pageimages&piprop=thumbnail&pithumbsize=500&format=json&origin=*`);
+        const pages = data.query?.pages ? Object.values(data.query.pages) : [];
+        const normalizedName = name.toLowerCase().replace(/[^a-z0-9]/g, "");
+        const exact = pages.find((item) =>
+          String(item.title || "").toLowerCase().replace(/[^a-z0-9]/g, "") === normalizedName
+        );
+        const page = exact ||
+          pages.find((item) => item.thumbnail?.source) ||
+          pages.find((item) => item.pageimage);
+        return page?.thumbnail?.source || null;
+      } catch {
+        return null;
+      }
+    }
+
+    async function searchPlayer(query, teamQuery) {
+      const status = $("#player-status");
+      const button = $("#player-search-button");
+      const originalQuery = query.trim();
+      const aliasedQuery = PLAYER_ALIASES[originalQuery] || PLAYER_ALIASES[originalQuery.replace(/\s/g, "")] || originalQuery;
+      const searchQuery = await resolveJapaneseName(aliasedQuery);
+      button.disabled = true;
+      button.textContent = "検索中…";
+      setStatus(status, "ESPNから選手データを検索しています。");
+      try {
+        let athlete = null;
+        let team = null;
+
+        const knownPlayerId = PLAYER_IDS[originalQuery] || PLAYER_IDS[originalQuery.replace(/\s/g, "")];
+        if (knownPlayerId) {
+          const knownTeamName = PLAYER_TEAMS[originalQuery] || PLAYER_TEAMS[originalQuery.replace(/\s/g, "")];
+          if (knownTeamName) {
+            try {
+              team = await findTeam(teamQuery.trim() || knownTeamName);
+            } catch {
+              team = null;
+            }
+          }
+          const leagueCandidates = [...new Set([
+            team?.__league,
+            "eng.1",
+            "esp.1",
+            "ita.1",
+            "ger.1",
+            "fra.1",
+            "jpn.1"
+          ].filter(Boolean))];
+          for (const leagueSlug of leagueCandidates) {
+            try {
+              athlete = await fetchJson(`https://sports.core.api.espn.com/v2/sports/soccer/leagues/${leagueSlug}/athletes/${knownPlayerId}`);
+              if (athlete?.id) break;
+            } catch {
+              athlete = null;
+            }
+          }
+        }
+
+        if (!athlete && teamQuery.trim()) {
+          team = await findTeam(teamQuery);
+          const roster = await fetchJson(`${ESPN_ROOT}/${team.__league}/teams/${team.id}/roster`);
+          athlete = (roster.athletes || []).find((item) => {
+            const name = [item.displayName, item.fullName, item.firstName, item.lastName].filter(Boolean).join(" ").toLowerCase();
+            return name.includes(searchQuery.toLowerCase()) || searchQuery.toLowerCase().includes(item.lastName?.toLowerCase() || "");
+          });
+        }
+
+        if (!athlete) {
+          const data = await fetchJson(`https://site.api.espn.com/apis/common/v3/search?query=${encodeURIComponent(searchQuery)}&limit=30&type=player`);
+          const soccerItems = (data.items || []).filter((player) => player.sport === "soccer");
+          const normalizeText = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+          const requestedName = normalizeText(searchQuery);
+          const exactItem = soccerItems.find((player) =>
+            normalizeText(player.displayName) === requestedName ||
+            normalizeText(player.shortName) === requestedName
+          ) || soccerItems.find((player) =>
+            normalizeText(player.displayName).includes(requestedName) ||
+            requestedName.includes(normalizeText(player.displayName))
+          );
+          const item = exactItem && exactItem.teamRelationships?.length
+            ? soccerItems.find((player) => {
+                const relationship = player.teamRelationships?.find((entry) => entry.type === "team");
+                return String(player.displayName || "").toLowerCase().includes(searchQuery.toLowerCase()) &&
+                  relationship?.core?.isNational !== true;
+              }) || exactItem
+            : exactItem || soccerItems[0];
+          if (!item) {
+            const candidates = soccerItems.slice(0, 5).map((player) => player.displayName).filter(Boolean);
+            throw new Error(candidates.length
+              ? `選手が見つかりませんでした。候補：${candidates.join("、")}`
+              : "選手が見つかりませんでした。英語名または日本の代表選手名で再検索してください。");
+          }
+          const teamRelationship = item.teamRelationships?.find((relationship) => relationship.type === "team") || item.teamRelationships?.[0];
+          team = teamRelationship?.core ? { ...teamRelationship.core, __league: item.defaultLeagueSlug?.toLowerCase() } : null;
+          const league = item.defaultLeagueSlug?.toLowerCase();
+          if (team?.id && league) {
+            const roster = await fetchJson(`${ESPN_ROOT}/${league}/teams/${team.id}/roster`);
+            athlete = (roster.athletes || []).find((itemPlayer) => String(itemPlayer.id) === String(item.id));
+          }
+          if (!athlete) {
+            athlete = {
+              id: item.id,
+              displayName: item.displayName,
+              jersey: item.jersey,
+              age: item.age,
+              position: item.position,
+              citizenshipCountry: item.citizenshipCountry,
+              flag: item.flag,
+              links: item.links,
+              statistics: null
+            };
+          }
+        }
+
+        let stats = getPlayerStats(athlete);
+        if (athlete.id) {
+          try {
+            const leagueSlug = team?.__league || "eng.1";
+            const coreStats = await fetchJson(`https://sports.core.api.espn.com/v2/sports/soccer/leagues/${leagueSlug}/athletes/${athlete.id}/statistics/0`);
+            (coreStats.splits?.categories || []).forEach((category) => {
+              (category.stats || []).forEach((stat) => {
+                stats[stat.name] = stat.displayValue ?? stat.value ?? "—";
+                if (/distance|running|distance covered/i.test(`${stat.name} ${stat.displayName || ""}`)) {
+                  stats.runningDistance = stat.displayValue ?? stat.value ?? "—";
+                }
+              });
+            });
+          } catch {
+            // Keep the values already available from the roster or search response.
+          }
+        }
+        const name = athlete.displayName || athlete.fullName || searchQuery;
+        const initials = name.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
+        const photoLink = athlete.headshot?.href || athlete.links?.find((link) => link.rel?.includes("playercard"))?.href;
+        const teamName = team?.displayName || team?.name || "所属チーム不明";
+        const position = athlete.position?.displayName || "ポジション不明";
+        const citizenship = athlete.citizenship || athlete.citizenshipCountry?.abbreviation || "国籍不明";
+        const photoUrl = await getPlayerPhoto(name, athlete);
+        $("#player-result").innerHTML = `<section class="card"><div class="player-profile"><div class="player-photo">${photoUrl ? `<img src="${escapeHtml(photoUrl)}" alt="${escapeHtml(name)}" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><div class="player-monogram" style="display:none">${escapeHtml(initials)}</div>` : `<div class="player-monogram">${escapeHtml(initials)}</div>`}</div><div><h2 class="player-name">${escapeHtml(name)}</h2><div class="player-team">${escapeHtml(teamName)}</div><div class="profile-meta"><div><span>ポジション</span><strong>${escapeHtml(position)}</strong></div><div><span>背番号</span><strong>${escapeHtml(athlete.jersey || "—")}</strong></div><div><span>年齢</span><strong>${athlete.age ? `${athlete.age}歳` : "—"}</strong></div><div><span>国籍</span><strong>${escapeHtml(citizenship)}</strong></div></div><div class="stats-grid"><div class="stat-box"><span>出場数</span><strong>${escapeHtml(stats.appearances || "—")}</strong></div><div class="stat-box"><span>得点</span><strong>${escapeHtml(stats.totalGoals || "—")}</strong></div><div class="stat-box"><span>アシスト</span><strong>${escapeHtml(stats.goalAssists || "—")}</strong></div><div class="stat-box"><span>イエローカード</span><strong>${escapeHtml(stats.yellowCards || "—")}</strong></div><div class="stat-box"><span>シュート</span><strong>${escapeHtml(stats.totalShots || "—")}</strong></div><div class="stat-box"><span>枠内シュート</span><strong>${escapeHtml(stats.shotsOnTarget || "—")}</strong></div><div class="stat-box"><span>ファウル</span><strong>${escapeHtml(stats.foulsCommitted || "—")}</strong></div><div class="stat-box"><span>レッドカード</span><strong>${escapeHtml(stats.redCards || "—")}</strong></div><div class="stat-box"><span>走行距離</span><strong>${escapeHtml(stats.runningDistance || "—")}</strong></div></div></div></div><p class="footnote">${photoLink ? `<a href="${escapeHtml(photoLink)}" target="_blank" rel="noopener" style="color:#c8f169">ESPN選手ページを開く</a> · ` : ""}選手写真はWikipediaのサムネイルをフォールバックで表示します。走行距離を含むシーズン統計はデータ提供元が提供する範囲のみ表示します。</p></section>`;
+        setStatus(status, `${name} のデータを表示しました。`);
+      } catch (error) {
+        $("#player-result").innerHTML = `<div class="empty-state">${escapeHtml(error.message || "選手データを取得できませんでした。")}</div>`;
+        setStatus(status, "選手データを取得できませんでした。", true);
+      } finally {
+        button.disabled = false;
+        button.textContent = "選手を検索";
+      }
+    }
+
+    $("#player-search-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      searchPlayer($("#player-name-query").value, $("#player-team-query").value);
+    });
+
+    document.querySelectorAll(".nav-button").forEach((button) => {
+      button.addEventListener("click", () => {
+        document.querySelectorAll(".nav-button").forEach((item) => {
+          item.classList.toggle("active", item === button);
+          if (item === button) item.setAttribute("aria-current", "page");
+          else item.removeAttribute("aria-current");
+        });
+        document.querySelectorAll(".view").forEach((view) => view.classList.toggle("active", view.id === `${button.dataset.view}-view`));
+        $("#page-title").textContent = button.dataset.view === "team" ? "チーム分析" : button.dataset.view === "match" ? "試合分析" : "選手分析";
+      });
+    });
+
+    $("#team-search-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      searchTeam($("#team-query").value);
+    });
+
+    $("#match-search-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const status = $("#match-status");
+      const button = $("#match-search-button");
+      const homeQuery = $("#home-query").value.trim();
+      const awayQuery = $("#away-query").value.trim();
+      if (homeQuery.toLowerCase() === awayQuery.toLowerCase()) {
+        setStatus(status, "異なる2チームを入力してください。", true);
+        return;
+      }
+      button.disabled = true;
+      button.textContent = "分析中…";
+      setStatus(status, "両チームの直近データを取得しています。");
+      try {
+        const [home, away] = await Promise.all([findTeam(homeQuery), findTeam(awayQuery)]);
+        if (String(home.idTeam || home.id) === String(away.idTeam || away.id)) throw new Error("同じチームが選択されました。異なるチーム名を入力してください。");
+        const [homeData, awayData] = await Promise.all([loadTeamData(home), loadTeamData(away)]);
+        renderComparison(home, homeData.events, away, awayData.events);
+        loadMatchRankings(home, homeData.events, away, awayData.events);
+        setStatus(status, "比較分析が完了しました。");
+      } catch (error) {
+        $("#match-result").innerHTML = `<div class="empty-state">${escapeHtml(error.message || "データを取得できませんでした。時間をおいて再度お試しください。")}</div>`;
+        setStatus(status, "分析を完了できませんでした。", true);
+      } finally {
+        button.disabled = false;
+        button.textContent = "対戦を分析";
+      }
+    });
+  </script>
+</body>
+</html>
